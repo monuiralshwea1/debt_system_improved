@@ -1,0 +1,1513 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    دليل المطور الشامل - نظام إدارة الديون
+                          Developer's Complete Guide
+                             الإصدار 2.0 - 2025
+═══════════════════════════════════════════════════════════════════════════════
+
+📋 فهرس المحتويات:
+─────────────────────────────────────────────────────────────────────────────
+   1. مقدمة وهيكل المشروع
+   2. تطوير الواجهات وإضافة أزرار
+   3. إضافة واجهة جديدة كاملة
+   4. التعامل مع نظام الترخيص
+   5. إيقاف نظام الترخيص بالكامل
+   6. التعامل مع قاعدة البيانات
+   7. دعم اللغة العربية وRTL
+   8. أمثلة عملية شاملة
+   9. نصائح وأفضل الممارسات
+  10. استكشاف الأخطاء وحلها
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                           1. مقدمة وهيكل المشروع
+═══════════════════════════════════════════════════════════════════════════════
+
+🗂️ هيكل المشروع:
+─────────────────────────────────────────────────────────────────────────────
+debt_system_improved/
+│
+├── main.py                          # الملف الرئيسي للتطبيق
+├── license_manager.py               # مدير الترخيص
+├── key_generator_tool.py            # أداة إنشاء المفاتيح (النسخة القديمة)
+├── key_generator_tool_improved.py   # أداة إنشاء المفاتيح (النسخة المحسنة)
+├── config.json                      # إعدادات التطبيق
+├── license.dat                      # ملف الترخيص (يتم إنشاؤه عند التفعيل)
+│
+├── database/                        # مجلد قاعدة البيانات
+│   ├── __init__.py
+│   ├── db_manager.py               # مدير قاعدة البيانات
+│   └── debt_manager.db             # ملف قاعدة البيانات SQLite
+│
+└── pages/                          # مجلد الصفحات/الواجهات
+    ├── __init__.py
+    ├── dashboard.py                # صفحة لوحة التحكم
+    ├── customers.py                # صفحة العملاء
+    ├── debts.py                    # صفحة الديون
+    ├── transactions.py             # صفحة المعاملات المالية
+    ├── reports.py                  # صفحة التقارير
+    └── settings.py                 # صفحة الإعدادات
+
+📚 المكتبات المستخدمة:
+─────────────────────────────────────────────────────────────────────────────
+• customtkinter     - واجهة المستخدم الحديثة
+• tkinter           - المكتبة الأساسية للواجهات
+• sqlite3           - قاعدة البيانات
+• datetime          - التعامل مع التواريخ
+• hashlib           - التشفير والأمان
+• json              - حفظ الإعدادات
+• matplotlib        - الرسوم البيانية
+• pandas            - تحليل البيانات (إضافي)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                     2. تطوير الواجهات وإضافة أزرار
+═══════════════════════════════════════════════════════════════════════════════
+
+🔧 كيفية إضافة زر جديد في واجهة موجودة:
+─────────────────────────────────────────────────────────────────────────────
+
+مثال: إضافة زر "تصدير Excel" في صفحة العملاء (customers.py)
+
+1️⃣ افتح الملف: pages/customers.py
+
+2️⃣ ابحث عن دالة البناء (__init__ أو create_ui)
+
+3️⃣ أضف الزر في المكان المناسب:
+
+```python
+# مثال: إضافة زر في شريط الأدوات
+export_excel_btn = ctk.CTkButton(
+    self.toolbar_frame,              # الحاوية التي سيوضع فيها الزر
+    text="📊 تصدير Excel",          # نص الزر
+    font=ctk.CTkFont(size=13, weight="bold", family="Arial"),
+    height=40,                       # ارتفاع الزر
+    width=150,                       # عرض الزر
+    fg_color="#27ae60",             # لون الخلفية
+    hover_color="#229954",           # لون عند التمرير
+    corner_radius=10,                # تدوير الزوايا
+    command=self.export_to_excel     # الدالة المرتبطة
+)
+# وضع الزر - استخدم pack أو grid حسب التخطيط
+export_excel_btn.pack(side="left", padx=5)  # أو
+export_excel_btn.grid(row=0, column=3, padx=5, pady=5)
+```
+
+4️⃣ أضف الدالة المرتبطة بالزر:
+
+```python
+def export_to_excel(self):
+    """تصدير البيانات إلى Excel"""
+    try:
+        from tkinter import filedialog
+        import pandas as pd
+        
+        # اختيار مكان الحفظ
+        filename = filedialog.asksaveasfilename(
+            title="حفظ ملف Excel",
+            defaultextension=".xlsx",
+            filetypes=[("Excel files", "*.xlsx"), ("All files", "*.*")]
+        )
+        
+        if filename:
+            # استعلام البيانات من قاعدة البيانات
+            query = "SELECT * FROM customers"
+            data = self.db_manager.execute_query(query)
+            
+            # تحويل إلى DataFrame وحفظ
+            df = pd.DataFrame(data, columns=['ID', 'الاسم', 'الهاتف', 'العنوان'])
+            df.to_excel(filename, index=False, engine='openpyxl')
+            
+            messagebox.showinfo("نجح", f"تم التصدير بنجاح إلى:\n{filename}")
+    except Exception as e:
+        messagebox.showerror("خطأ", f"حدث خطأ في التصدير:\n{str(e)}")
+```
+
+🎨 تخصيص الألوان والمظهر:
+─────────────────────────────────────────────────────────────────────────────
+
+ألوان مقترحة للأزرار حسب الوظيفة:
+```python
+# أزرار الإضافة
+fg_color="#27ae60"      # أخضر
+hover_color="#229954"
+
+# أزرار الحذف
+fg_color="#e74c3c"      # أحمر
+hover_color="#c0392b"
+
+# أزرار التعديل
+fg_color="#f39c12"      # برتقالي
+hover_color="#e67e22"
+
+# أزرار البحث/العرض
+fg_color="#3498db"      # أزرق
+hover_color="#2980b9"
+
+# أزرار عامة
+fg_color="#95a5a6"      # رمادي
+hover_color="#7f8c8d"
+```
+
+📐 أنظمة التخطيط (Layout):
+─────────────────────────────────────────────────────────────────────────────
+
+1. Pack (بسيط ومباشر):
+```python
+button.pack(side="right", padx=10, pady=5, fill="x", expand=True)
+# side: "left", "right", "top", "bottom"
+# fill: "x", "y", "both", "none"
+# expand: True/False
+```
+
+2. Grid (تخطيط شبكي دقيق):
+```python
+button.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
+# sticky: "n", "s", "e", "w", "ne", "nw", "se", "sw", "nsew"
+```
+
+3. Place (وضع مطلق بالإحداثيات):
+```python
+button.place(x=100, y=50, width=150, height=40)
+# أو بالنسب المئوية
+button.place(relx=0.5, rely=0.5, anchor="center", relwidth=0.8)
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                        3. إضافة واجهة جديدة كاملة
+═══════════════════════════════════════════════════════════════════════════════
+
+📝 خطوات إنشاء صفحة جديدة (مثال: صفحة الموردين):
+─────────────────────────────────────────────────────────────────────────────
+
+🔹 الخطوة 1: إنشاء ملف الصفحة
+─────────────────────────────────────────────────────────────────────────────
+
+أنشئ ملف جديد: pages/suppliers.py
+
+```python
+"""
+صفحة الموردين - Suppliers Page
+لإدارة الموردين في النظام
+"""
+
+import customtkinter as ctk
+from tkinter import messagebox
+
+class SuppliersPage:
+    """صفحة إدارة الموردين"""
+    
+    def __init__(self, parent, db_manager, config):
+        """
+        تهيئة صفحة الموردين
+        
+        Args:
+            parent: الحاوية الرئيسية
+            db_manager: مدير قاعدة البيانات
+            config: إعدادات التطبيق
+        """
+        self.parent = parent
+        self.db_manager = db_manager
+        self.config = config
+        
+        # إنشاء الإطار الرئيسي
+        self.frame = ctk.CTkFrame(parent, fg_color="transparent")
+        
+        # بناء الواجهة
+        self.build_ui()
+    
+    def build_ui(self):
+        """بناء واجهة الصفحة"""
+        
+        # === الشريط العلوي ===
+        header_frame = ctk.CTkFrame(self.frame, fg_color="#3498db", corner_radius=10)
+        header_frame.pack(fill="x", padx=10, pady=10)
+        
+        title = ctk.CTkLabel(
+            header_frame,
+            text="📦 إدارة الموردين",
+            font=ctk.CTkFont(size=22, weight="bold", family="Arial"),
+            text_color="white"
+        )
+        title.pack(pady=15)
+        
+        # === شريط الأدوات ===
+        toolbar_frame = ctk.CTkFrame(self.frame, fg_color="white", corner_radius=10)
+        toolbar_frame.pack(fill="x", padx=10, pady=5)
+        
+        # زر إضافة مورد
+        add_btn = ctk.CTkButton(
+            toolbar_frame,
+            text="➕ إضافة مورد",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            height=40,
+            width=150,
+            fg_color="#27ae60",
+            hover_color="#229954",
+            corner_radius=8,
+            command=self.add_supplier
+        )
+        add_btn.pack(side="right", padx=5, pady=10)
+        
+        # حقل البحث
+        search_frame = ctk.CTkFrame(toolbar_frame, fg_color="transparent")
+        search_frame.pack(side="right", padx=10, pady=10)
+        
+        self.search_entry = ctk.CTkEntry(
+            search_frame,
+            placeholder_text="🔍 بحث عن مورد...",
+            width=250,
+            height=40,
+            font=ctk.CTkFont(size=12)
+        )
+        self.search_entry.pack(side="right", padx=5)
+        self.search_entry.bind('<KeyRelease>', self.search_suppliers)
+        
+        # === منطقة عرض البيانات ===
+        content_frame = ctk.CTkFrame(self.frame, fg_color="white", corner_radius=10)
+        content_frame.pack(fill="both", expand=True, padx=10, pady=5)
+        
+        # هنا يمكن إضافة جدول أو قائمة البيانات
+        # (استخدم CTkScrollableFrame أو Treeview)
+        
+        self.data_frame = ctk.CTkScrollableFrame(
+            content_frame,
+            fg_color="transparent"
+        )
+        self.data_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        
+        # تحميل البيانات
+        self.load_suppliers()
+    
+    def add_supplier(self):
+        """فتح نافذة إضافة مورد جديد"""
+        AddSupplierDialog(self, self.db_manager)
+    
+    def search_suppliers(self, event=None):
+        """البحث عن موردين"""
+        search_term = self.search_entry.get()
+        # تطبيق البحث هنا
+        self.load_suppliers(search_term)
+    
+    def load_suppliers(self, search_term=""):
+        """تحميل بيانات الموردين"""
+        try:
+            # استعلام قاعدة البيانات
+            if search_term:
+                query = """
+                    SELECT * FROM suppliers 
+                    WHERE name LIKE ? OR phone LIKE ?
+                """
+                params = (f"%{search_term}%", f"%{search_term}%")
+                suppliers = self.db_manager.execute_query(query, params)
+            else:
+                query = "SELECT * FROM suppliers ORDER BY id DESC"
+                suppliers = self.db_manager.execute_query(query)
+            
+            # مسح البيانات السابقة
+            for widget in self.data_frame.winfo_children():
+                widget.destroy()
+            
+            # عرض البيانات
+            if suppliers:
+                for supplier in suppliers:
+                    self.create_supplier_card(supplier)
+            else:
+                no_data_label = ctk.CTkLabel(
+                    self.data_frame,
+                    text="لا توجد بيانات",
+                    font=ctk.CTkFont(size=14),
+                    text_color="gray"
+                )
+                no_data_label.pack(pady=50)
+                
+        except Exception as e:
+            messagebox.showerror("خطأ", f"حدث خطأ في تحميل البيانات:\n{str(e)}")
+    
+    def create_supplier_card(self, supplier):
+        """إنشاء بطاقة عرض لمورد"""
+        card = ctk.CTkFrame(
+            self.data_frame,
+            fg_color="#ecf0f1",
+            corner_radius=10
+        )
+        card.pack(fill="x", padx=5, pady=5)
+        
+        # عرض البيانات
+        info_text = f"📦 {supplier[1]} | 📞 {supplier[2]} | 📍 {supplier[3]}"
+        info_label = ctk.CTkLabel(
+            card,
+            text=info_text,
+            font=ctk.CTkFont(size=12),
+            anchor="e"
+        )
+        info_label.pack(side="right", padx=15, pady=10)
+        
+        # أزرار الإجراءات
+        actions_frame = ctk.CTkFrame(card, fg_color="transparent")
+        actions_frame.pack(side="left", padx=10, pady=5)
+        
+        edit_btn = ctk.CTkButton(
+            actions_frame,
+            text="✏️",
+            width=40,
+            height=30,
+            fg_color="#f39c12",
+            hover_color="#e67e22",
+            command=lambda: self.edit_supplier(supplier[0])
+        )
+        edit_btn.pack(side="left", padx=2)
+        
+        delete_btn = ctk.CTkButton(
+            actions_frame,
+            text="🗑️",
+            width=40,
+            height=30,
+            fg_color="#e74c3c",
+            hover_color="#c0392b",
+            command=lambda: self.delete_supplier(supplier[0])
+        )
+        delete_btn.pack(side="left", padx=2)
+    
+    def edit_supplier(self, supplier_id):
+        """تعديل مورد"""
+        # فتح نافذة التعديل
+        pass
+    
+    def delete_supplier(self, supplier_id):
+        """حذف مورد"""
+        result = messagebox.askyesno(
+            "تأكيد الحذف",
+            "هل أنت متأكد من حذف هذا المورد؟"
+        )
+        
+        if result:
+            try:
+                query = "DELETE FROM suppliers WHERE id = ?"
+                self.db_manager.execute_query(query, (supplier_id,))
+                messagebox.showinfo("نجح", "تم حذف المورد بنجاح")
+                self.load_suppliers()
+            except Exception as e:
+                messagebox.showerror("خطأ", f"حدث خطأ في الحذف:\n{str(e)}")
+    
+    def show(self):
+        """عرض الصفحة"""
+        self.frame.grid(row=0, column=0, sticky="nsew")
+        self.load_suppliers()  # إعادة تحميل البيانات
+    
+    def hide(self):
+        """إخفاء الصفحة"""
+        self.frame.grid_forget()
+
+
+class AddSupplierDialog(ctk.CTkToplevel):
+    """نافذة إضافة مورد جديد"""
+    
+    def __init__(self, parent_page, db_manager):
+        super().__init__()
+        
+        self.parent_page = parent_page
+        self.db_manager = db_manager
+        
+        # إعدادات النافذة
+        self.title("إضافة مورد جديد")
+        self.geometry("500x450")
+        self.resizable(False, False)
+        
+        # بناء الواجهة
+        self.build_ui()
+        
+        # جعل النافذة في المقدمة
+        self.transient(parent_page.frame)
+        self.grab_set()
+    
+    def build_ui(self):
+        """بناء واجهة النافذة"""
+        
+        main_frame = ctk.CTkFrame(self, fg_color="white")
+        main_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        
+        # العنوان
+        title = ctk.CTkLabel(
+            main_frame,
+            text="➕ إضافة مورد جديد",
+            font=ctk.CTkFont(size=18, weight="bold")
+        )
+        title.pack(pady=(0, 20))
+        
+        # حقول الإدخال
+        fields = [
+            ("اسم المورد:", "name"),
+            ("رقم الهاتف:", "phone"),
+            ("العنوان:", "address"),
+            ("البريد الإلكتروني:", "email")
+        ]
+        
+        self.entries = {}
+        
+        for label_text, field_name in fields:
+            label = ctk.CTkLabel(
+                main_frame,
+                text=label_text,
+                font=ctk.CTkFont(size=12),
+                anchor="e"
+            )
+            label.pack(anchor="e", padx=10, pady=(10, 2))
+            
+            entry = ctk.CTkEntry(
+                main_frame,
+                height=35,
+                font=ctk.CTkFont(size=12)
+            )
+            entry.pack(fill="x", padx=10, pady=(0, 5))
+            self.entries[field_name] = entry
+        
+        # الأزرار
+        buttons_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
+        buttons_frame.pack(fill="x", pady=20)
+        
+        cancel_btn = ctk.CTkButton(
+            buttons_frame,
+            text="إلغاء",
+            height=40,
+            width=120,
+            fg_color="#e74c3c",
+            hover_color="#c0392b",
+            command=self.destroy
+        )
+        cancel_btn.pack(side="left", padx=5)
+        
+        save_btn = ctk.CTkButton(
+            buttons_frame,
+            text="حفظ",
+            height=40,
+            fg_color="#27ae60",
+            hover_color="#229954",
+            command=self.save_supplier
+        )
+        save_btn.pack(side="right", fill="x", expand=True, padx=5)
+    
+    def save_supplier(self):
+        """حفظ المورد الجديد"""
+        try:
+            # جمع البيانات
+            name = self.entries['name'].get().strip()
+            phone = self.entries['phone'].get().strip()
+            address = self.entries['address'].get().strip()
+            email = self.entries['email'].get().strip()
+            
+            # التحقق من البيانات
+            if not name:
+                messagebox.showwarning("تحذير", "يرجى إدخال اسم المورد")
+                return
+            
+            # الإدراج في قاعدة البيانات
+            query = """
+                INSERT INTO suppliers (name, phone, address, email)
+                VALUES (?, ?, ?, ?)
+            """
+            self.db_manager.execute_query(query, (name, phone, address, email))
+            
+            messagebox.showinfo("نجح", "تم إضافة المورد بنجاح")
+            self.parent_page.load_suppliers()  # إعادة تحميل البيانات
+            self.destroy()
+            
+        except Exception as e:
+            messagebox.showerror("خطأ", f"حدث خطأ في الحفظ:\n{str(e)}")
+```
+
+🔹 الخطوة 2: إضافة جدول في قاعدة البيانات
+─────────────────────────────────────────────────────────────────────────────
+
+افتح: database/db_manager.py
+
+أضف في دالة create_tables():
+
+```python
+def create_tables(self):
+    """إنشاء جداول قاعدة البيانات"""
+    
+    # ... الجداول الموجودة ...
+    
+    # جدول الموردين (جديد)
+    self.execute_query("""
+        CREATE TABLE IF NOT EXISTS suppliers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            phone TEXT,
+            address TEXT,
+            email TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+```
+
+🔹 الخطوة 3: تسجيل الصفحة في التطبيق
+─────────────────────────────────────────────────────────────────────────────
+
+افتح: main.py
+
+1. استيراد الصفحة في البداية:
+```python
+from pages.suppliers import SuppliersPage
+```
+
+2. إضافة الصفحة في create_pages():
+```python
+def create_pages(self):
+    """إنشاء جميع صفحات التطبيق"""
+    self.pages["dashboard"] = DashboardPage(...)
+    self.pages["customers"] = CustomersPage(...)
+    self.pages["debts"] = DebtsPage(...)
+    self.pages["transactions"] = TransactionsPage(...)
+    self.pages["reports"] = ReportsPage(...)
+    self.pages["suppliers"] = SuppliersPage(self.content_frame, self.db_manager, self.config)  # جديد
+    self.pages["settings"] = SettingsPage(...)
+```
+
+3. إضافة الزر في القائمة الجانبية (create_sidebar):
+```python
+menu_items = [
+    ("📊 الرئيسية", "dashboard", "📊"),
+    ("👥 العملاء", "customers", "👥"),
+    ("💳 الديون", "debts", "💳"),
+    ("💰 المعاملات المالية", "transactions", "💰"),
+    ("📦 الموردين", "suppliers", "📦"),  # جديد
+    ("📈 التقارير", "reports", "📈"),
+    ("⚙️ الإعدادات", "settings", "⚙️")
+]
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                        4. التعامل مع نظام الترخيص
+═══════════════════════════════════════════════════════════════════════════════
+
+🔒 كيف يعمل نظام الترخيص:
+─────────────────────────────────────────────────────────────────────────────
+
+1. عند تشغيل التطبيق → يتحقق من وجود ملف license.dat
+2. إذا لم يوجد → يعرض نافذة التفعيل
+3. المستخدم يدخل مفتاح التفعيل → يتم التحقق من صحته
+4. إذا كان صحيحاً → يتم حفظه في license.dat
+5. عند كل تشغيل → يتحقق من صلاحية الترخيص
+
+📝 تعديل إعدادات الترخيص:
+─────────────────────────────────────────────────────────────────────────────
+
+في ملف: license_manager.py
+
+```python
+# تغيير المفتاح السري (يجب أن يتطابق في أداة التفعيل)
+SECRET_KEY = "YourNewSecretKey_2025"
+
+# تخصيص طريقة حساب الرقم التسلسلي
+def get_hardware_id(self):
+    # يمكنك تعديل المعلومات المستخدمة
+    computer_name = platform.node()
+    system = platform.system()
+    # ... إضافة/إزالة معلومات حسب الحاجة
+```
+
+🔓 تعطيل ميزة انتهاء الصلاحية للتراخيص التجريبية:
+─────────────────────────────────────────────────────────────────────────────
+
+في license_manager.py، في دالة is_licensed():
+
+```python
+def is_licensed(self):
+    # ... الكود الموجود ...
+    
+    # التحقق من تاريخ الانتهاء للتراخيص التجريبية
+    if license_data.get('type') == 'TRIAL':
+        # قم بتعليق هذا الجزء لتعطيل التحقق من التاريخ
+        # expiry_date = datetime.strptime(license_data['expiry_date'], '%Y-%m-%d')
+        # if datetime.now() > expiry_date:
+        #     return False
+        pass  # إضافة pass للسماح بالمرور دائماً
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                      5. إيقاف نظام الترخيص بالكامل
+═══════════════════════════════════════════════════════════════════════════════
+
+⚠️ طريقة 1: التعديل السريع (الأبسط)
+─────────────────────────────────────────────────────────────────────────────
+
+في ملف: main.py
+
+ابحث عن دالة check_license() واستبدلها بـ:
+
+```python
+def check_license(self):
+    """التحقق من صلاحية الترخيص"""
+    # تم تعطيل نظام الترخيص
+    return True  # إرجاع True دائماً = النظام مفعّل دائماً
+```
+
+أو قم بتعليق استدعاء التحقق في __init__:
+
+```python
+def __init__(self):
+    super().__init__()
+    
+    # التحقق من الترخيص أولاً (معطل)
+    # self.license_manager = LicenseManager()
+    # if not self.check_license():
+    #     self.destroy()
+    #     return
+    
+    # ... بقية الكود ...
+```
+
+✅ طريقة 2: الإزالة الكاملة (موصى بها)
+─────────────────────────────────────────────────────────────────────────────
+
+اتبع هذه الخطوات بالترتيب:
+
+1️⃣ في main.py - إزالة استيراد LicenseManager:
+
+```python
+# من:
+from license_manager import LicenseManager
+
+# إلى: (احذف السطر بالكامل أو علّق عليه)
+# from license_manager import LicenseManager
+```
+
+2️⃣ في main.py - تعديل class DebtManagerApp:
+
+```python
+def __init__(self):
+    super().__init__()
+    
+    # === احذف هذا القسم بالكامل ===
+    # # التحقق من الترخيص أولاً
+    # self.license_manager = LicenseManager()
+    # if not self.check_license():
+    #     self.destroy()
+    #     return
+    # === نهاية القسم المحذوف ===
+    
+    # إعدادات النافذة الرئيسية
+    self.title("نظام إدارة الديون - Debt Manager")
+    # ... بقية الكود يبقى كما هو ...
+```
+
+3️⃣ في main.py - احذف دالة check_license بالكامل:
+
+```python
+# === احذف هذه الدالة بالكامل ===
+# def check_license(self):
+#     """التحقق من صلاحية الترخيص"""
+#     ...
+# === نهاية الدالة المحذوفة ===
+```
+
+4️⃣ في main.py - احذف class ActivationWindow بالكامل:
+
+```python
+# === احذف هذا الكلاس بالكامل (من السطر 249 حتى 399) ===
+# class ActivationWindow(ctk.CTkToplevel):
+#     ...
+# === نهاية الكلاس المحذوف ===
+```
+
+5️⃣ في main.py - تعديل create_sidebar() لإزالة معلومات الترخيص:
+
+```python
+def create_sidebar(self):
+    # ... الكود الموجود ...
+    
+    # === احذف هذا القسم ===
+    # # معلومات الترخيص
+    # license_info = self.license_manager.get_license_info()
+    # license_text = f"مفعل: {license_info['type']}\n"
+    # ...
+    # license_label.grid(row=8, column=0, padx=20, pady=10)
+    # === نهاية القسم المحذوف ===
+    
+    # معلومات النسخة
+    version_label = ctk.CTkLabel(
+        self.sidebar,
+        text="الإصدار 2.0.0\n© 2025 جميع الحقوق محفوظة",
+        # ... بقية الكود
+```
+
+6️⃣ حذف أو إعادة تسمية ملفات الترخيص (اختياري):
+
+```
+- يمكنك حذف: license_manager.py
+- يمكنك حذف: key_generator_tool.py
+- يمكنك حذف: key_generator_tool_improved.py
+- يمكنك حذف: license.dat (إن وجد)
+```
+
+🎯 النتيجة النهائية:
+─────────────────────────────────────────────────────────────────────────────
+
+بعد تطبيق التعديلات:
+✅ النظام سيعمل مباشرة بدون طلب مفتاح تفعيل
+✅ لن تظهر نافذة التفعيل
+✅ لن يكون هناك فحص للترخيص
+✅ لن تظهر معلومات الترخيص في الشريط الجانبي
+
+⚡ اختبار سريع بعد التعديل:
+─────────────────────────────────────────────────────────────────────────────
+
+قم بتشغيل:
+```bash
+python main.py
+```
+
+يجب أن يفتح التطبيق مباشرة دون أي نافذة تفعيل!
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                       6. التعامل مع قاعدة البيانات
+═══════════════════════════════════════════════════════════════════════════════
+
+🗄️ أساسيات SQLite في المشروع:
+─────────────────────────────────────────────────────────────────────────────
+
+موقع الملف: database/db_manager.py
+
+📝 إضافة حقل جديد لجدول موجود:
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+# مثال: إضافة حقل "الملاحظات" لجدول العملاء
+
+def add_notes_column_to_customers(self):
+    """إضافة عمود الملاحظات لجدول العملاء"""
+    try:
+        query = "ALTER TABLE customers ADD COLUMN notes TEXT"
+        self.execute_query(query)
+        print("تم إضافة حقل الملاحظات بنجاح")
+    except Exception as e:
+        # إذا كان الحقل موجوداً مسبقاً
+        if "duplicate column" in str(e).lower():
+            print("حقل الملاحظات موجود مسبقاً")
+        else:
+            print(f"خطأ: {e}")
+```
+
+📚 استعلامات شائعة:
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+# 1. الإدراج (INSERT)
+query = "INSERT INTO customers (name, phone, address) VALUES (?, ?, ?)"
+params = ("أحمد محمد", "777123456", "صنعاء")
+self.db_manager.execute_query(query, params)
+
+# 2. التحديث (UPDATE)
+query = "UPDATE customers SET phone = ? WHERE id = ?"
+params = ("777999888", 5)
+self.db_manager.execute_query(query, params)
+
+# 3. الحذف (DELETE)
+query = "DELETE FROM customers WHERE id = ?"
+self.db_manager.execute_query(query, (customer_id,))
+
+# 4. الاستعلام (SELECT)
+query = "SELECT * FROM customers WHERE name LIKE ?"
+results = self.db_manager.execute_query(query, (f"%{search_term}%",))
+
+# 5. الاستعلام بترتيب
+query = "SELECT * FROM debts ORDER BY created_at DESC LIMIT 10"
+recent_debts = self.db_manager.execute_query(query)
+
+# 6. الاستعلام مع دمج جداول (JOIN)
+query = """
+    SELECT c.name, d.amount, d.status
+    FROM debts d
+    JOIN customers c ON d.customer_id = c.id
+    WHERE d.status = 'unpaid'
+"""
+unpaid_debts = self.db_manager.execute_query(query)
+
+# 7. عدّ السجلات (COUNT)
+query = "SELECT COUNT(*) FROM customers"
+result = self.db_manager.execute_query(query)
+count = result[0][0] if result else 0
+
+# 8. المجموع (SUM)
+query = "SELECT SUM(amount) FROM debts WHERE status = 'unpaid'"
+result = self.db_manager.execute_query(query)
+total = result[0][0] if result and result[0][0] else 0
+```
+
+🔄 النسخ الاحتياطي والاستعادة:
+─────────────────────────────────────────────────────────────────────────────
+
+النسخ الاحتياطي التلقائي موجود في db_manager.py:
+
+```python
+def create_backup(self):
+    """إنشاء نسخة احتياطية من قاعدة البيانات"""
+    # يتم تلقائياً عند إغلاق التطبيق إذا كان auto_backup = True
+```
+
+استعادة يدوية:
+```python
+import shutil
+
+# استعادة من نسخة احتياطية
+backup_file = "backups/debt_manager_20250101_120000.db"
+shutil.copy(backup_file, "database/debt_manager.db")
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                        7. دعم اللغة العربية وRTL
+═══════════════════════════════════════════════════════════════════════════════
+
+🌍 تطبيق RTL (من اليمين لليسار):
+─────────────────────────────────────────────────────────────────────────────
+
+✅ للأزرار والتسميات:
+```python
+# استخدم anchor="e" للمحاذاة اليمنى
+label = ctk.CTkLabel(
+    parent,
+    text="النص العربي",
+    anchor="e"  # محاذاة يمين
+)
+
+# استخدم justify="right" للنصوص متعددة الأسطر
+textbox = ctk.CTkTextbox(
+    parent,
+    font=ctk.CTkFont(size=12, family="Arial")
+)
+textbox.configure(justify="right")  # محاذاة يمين
+```
+
+✅ لترتيب العناصر من اليمين لليسار:
+```python
+# مع Pack
+button1.pack(side="right", padx=5)  # يظهر على اليمين
+button2.pack(side="right", padx=5)  # يظهر بجانبه من اليسار
+
+# مع Grid (عكس الأعمدة)
+self.grid_columnconfigure(0, weight=1)  # عمود المحتوى يسار
+self.sidebar.grid(row=0, column=1, ...)  # القائمة يمين
+```
+
+📝 الخطوط المناسبة للعربية:
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+# خطوط موصى بها للعربية في Windows
+font=ctk.CTkFont(size=12, family="Arial")           # جيد
+font=ctk.CTkFont(size=12, family="Tahoma")          # ممتاز
+font=ctk.CTkFont(size=12, family="Segoe UI")        # جيد جداً
+font=ctk.CTkFont(size=12, family="Traditional Arabic")  # تقليدي
+
+# للعناوين
+font=ctk.CTkFont(size=18, weight="bold", family="Arial")
+```
+
+🎨 نموذج كامل لواجهة RTL:
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+class ArabicPage:
+    def __init__(self, parent):
+        self.frame = ctk.CTkFrame(parent)
+        
+        # إعداد التخطيط - RTL
+        self.frame.grid_columnconfigure(0, weight=1)  # المحتوى
+        self.frame.grid_columnconfigure(1, weight=0)  # الجانب
+        
+        # المحتوى على اليسار
+        content = ctk.CTkFrame(self.frame)
+        content.grid(row=0, column=0, sticky="nsew")
+        
+        # القائمة على اليمين
+        sidebar = ctk.CTkFrame(self.frame, width=200)
+        sidebar.grid(row=0, column=1, sticky="nsew")
+        
+        # العنوان - محاذاة يمين
+        title = ctk.CTkLabel(
+            content,
+            text="العنوان الرئيسي",
+            font=ctk.CTkFont(size=20, weight="bold", family="Arial"),
+            anchor="e"
+        )
+        title.pack(fill="x", padx=20, pady=10)
+        
+        # إطار أزرار - من اليمين لليسار
+        buttons_frame = ctk.CTkFrame(content)
+        buttons_frame.pack(fill="x", padx=20, pady=5)
+        
+        btn1 = ctk.CTkButton(buttons_frame, text="زر 1")
+        btn1.pack(side="right", padx=5)  # أول زر على اليمين
+        
+        btn2 = ctk.CTkButton(buttons_frame, text="زر 2")
+        btn2.pack(side="right", padx=5)  # ثاني زر بجانبه
+        
+        btn3 = ctk.CTkButton(buttons_frame, text="زر 3")
+        btn3.pack(side="right", padx=5)  # ثالث زر
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                          8. أمثلة عملية شاملة
+═══════════════════════════════════════════════════════════════════════════════
+
+💡 مثال 1: إضافة خاصية طباعة التقارير
+─────────────────────────────────────────────────────────────────────────────
+
+في pages/reports.py:
+
+```python
+def print_report(self):
+    """طباعة التقرير الحالي"""
+    try:
+        from tkinter import filedialog
+        import webbrowser
+        
+        # إنشاء محتوى HTML
+        html_content = f"""
+        <!DOCTYPE html>
+        <html dir="rtl" lang="ar">
+        <head>
+            <meta charset="UTF-8">
+            <title>تقرير المبيعات</title>
+            <style>
+                body {{
+                    font-family: Arial, sans-serif;
+                    direction: rtl;
+                    text-align: right;
+                }}
+                table {{
+                    width: 100%;
+                    border-collapse: collapse;
+                }}
+                th, td {{
+                    border: 1px solid #ddd;
+                    padding: 8px;
+                    text-align: right;
+                }}
+                th {{
+                    background-color: #3498db;
+                    color: white;
+                }}
+            </style>
+        </head>
+        <body>
+            <h1>تقرير الديون</h1>
+            <p>التاريخ: {datetime.now().strftime('%Y-%m-%d')}</p>
+            
+            <table>
+                <tr>
+                    <th>العميل</th>
+                    <th>المبلغ</th>
+                    <th>الحالة</th>
+                </tr>
+                <!-- البيانات من قاعدة البيانات -->
+            </table>
+        </body>
+        </html>
+        """
+        
+        # حفظ الملف
+        filename = filedialog.asksaveasfilename(
+            defaultextension=".html",
+            filetypes=[("HTML files", "*.html")]
+        )
+        
+        if filename:
+            with open(filename, 'w', encoding='utf-8') as f:
+                f.write(html_content)
+            
+            # فتح في المتصفح للطباعة
+            webbrowser.open(filename)
+            messagebox.showinfo("نجح", "تم إنشاء التقرير وفتحه في المتصفح")
+            
+    except Exception as e:
+        messagebox.showerror("خطأ", f"حدث خطأ:\n{str(e)}")
+```
+
+💡 مثال 2: إضافة نظام الإشعارات
+─────────────────────────────────────────────────────────────────────────────
+
+إنشاء ملف جديد: utils/notifications.py
+
+```python
+"""
+نظام الإشعارات
+"""
+
+import customtkinter as ctk
+from tkinter import messagebox
+
+class NotificationSystem:
+    """نظام عرض الإشعارات"""
+    
+    @staticmethod
+    def show_success(parent, message, title="نجح"):
+        """عرض إشعار نجاح"""
+        NotificationPopup(parent, message, "success", title)
+    
+    @staticmethod
+    def show_error(parent, message, title="خطأ"):
+        """عرض إشعار خطأ"""
+        NotificationPopup(parent, message, "error", title)
+    
+    @staticmethod
+    def show_info(parent, message, title="معلومة"):
+        """عرض إشعار معلومات"""
+        NotificationPopup(parent, message, "info", title)
+    
+    @staticmethod
+    def show_warning(parent, message, title="تحذير"):
+        """عرض إشعار تحذير"""
+        NotificationPopup(parent, message, "warning", title)
+
+
+class NotificationPopup(ctk.CTkToplevel):
+    """نافذة منبثقة للإشعارات"""
+    
+    def __init__(self, parent, message, notification_type="info", title="إشعار"):
+        super().__init__(parent)
+        
+        # إعدادات النافذة
+        self.title("")
+        self.geometry("350x120")
+        self.resizable(False, False)
+        
+        # إزالة إطار النافذة
+        self.overrideredirect(True)
+        
+        # وضع النافذة في الزاوية العلوية اليمنى
+        screen_width = self.winfo_screenwidth()
+        x = screen_width - 370
+        y = 20
+        self.geometry(f"350x120+{x}+{y}")
+        
+        # اختيار الألوان حسب النوع
+        colors = {
+            "success": ("#27ae60", "✅"),
+            "error": ("#e74c3c", "❌"),
+            "info": ("#3498db", "ℹ️"),
+            "warning": ("#f39c12", "⚠️")
+        }
+        
+        color, icon = colors.get(notification_type, colors["info"])
+        
+        # بناء الواجهة
+        frame = ctk.CTkFrame(self, fg_color=color, corner_radius=10)
+        frame.pack(fill="both", expand=True, padx=5, pady=5)
+        
+        # زر الإغلاق
+        close_btn = ctk.CTkButton(
+            frame,
+            text="✕",
+            width=30,
+            height=30,
+            fg_color="transparent",
+            hover_color="red",
+            font=ctk.CTkFont(size=16, weight="bold"),
+            command=self.close_notification
+        )
+        close_btn.place(x=5, y=5)
+        
+        # الأيقونة والعنوان
+        header = ctk.CTkLabel(
+            frame,
+            text=f"{icon} {title}",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            text_color="white"
+        )
+        header.pack(pady=(10, 5))
+        
+        # الرسالة
+        msg_label = ctk.CTkLabel(
+            frame,
+            text=message,
+            font=ctk.CTkFont(size=11),
+            text_color="white",
+            wraplength=300
+        )
+        msg_label.pack(pady=(0, 10))
+        
+        # إغلاق تلقائي بعد 3 ثواني
+        self.after(3000, self.close_notification)
+    
+    def close_notification(self):
+        """إغلاق الإشعار"""
+        self.destroy()
+
+
+# استخدام النظام:
+# from utils.notifications import NotificationSystem
+# NotificationSystem.show_success(self, "تم الحفظ بنجاح!")
+```
+
+💡 مثال 3: إضافة رسم بياني (Chart)
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
+import matplotlib
+matplotlib.use('TkAgg')
+
+# تفعيل الخط العربي
+plt.rcParams['font.family'] = 'Arial'
+
+def create_chart(self, parent_frame):
+    """إنشاء رسم بياني"""
+    
+    # البيانات
+    months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو']
+    sales = [5000, 7000, 6000, 8000, 9000]
+    
+    # إنشاء الرسم
+    fig = Figure(figsize=(8, 4), dpi=100)
+    ax = fig.add_subplot(111)
+    
+    # رسم البيانات
+    ax.bar(months, sales, color='#3498db', alpha=0.7)
+    ax.set_xlabel('الأشهر', fontsize=12)
+    ax.set_ylabel('المبيعات (ريال)', fontsize=12)
+    ax.set_title('مبيعات الأشهر الخمسة الماضية', fontsize=14, weight='bold')
+    
+    # عكس الاتجاه للعربية
+    ax.invert_xaxis()
+    
+    # إضافة شبكة
+    ax.grid(True, alpha=0.3)
+    
+    # إطار الرسم
+    chart_frame = ctk.CTkFrame(parent_frame)
+    chart_frame.pack(fill="both", expand=True, padx=10, pady=10)
+    
+    # عرض الرسم
+    canvas = FigureCanvasTkAgg(fig, chart_frame)
+    canvas.draw()
+    canvas.get_tk_widget().pack(fill="both", expand=True)
+```
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                       9. نصائح وأفضل الممارسات
+═══════════════════════════════════════════════════════════════════════════════
+
+✨ أفضل الممارسات في التطوير:
+─────────────────────────────────────────────────────────────────────────────
+
+1️⃣ التعامل مع الأخطاء:
+```python
+# ✅ جيد - معالجة الأخطاء بشكل صحيح
+try:
+    result = self.db_manager.execute_query(query, params)
+    if result:
+        # معالجة النتيجة
+        pass
+except Exception as e:
+    messagebox.showerror("خطأ", f"حدث خطأ:\n{str(e)}")
+    print(f"Error details: {e}")  # للتتبع في Console
+
+# ❌ سيئ - بدون معالجة أخطاء
+result = self.db_manager.execute_query(query, params)
+```
+
+2️⃣ التحقق من البيانات:
+```python
+# ✅ جيد - التحقق قبل الحفظ
+def save_customer(self):
+    name = self.name_entry.get().strip()
+    phone = self.phone_entry.get().strip()
+    
+    # التحقق من البيانات
+    if not name:
+        messagebox.showwarning("تحذير", "يرجى إدخال الاسم")
+        return
+    
+    if len(phone) < 9:
+        messagebox.showwarning("تحذير", "رقم الهاتف غير صحيح")
+        return
+    
+    # الحفظ
+    # ...
+
+# ❌ سيئ - بدون تحقق
+def save_customer(self):
+    name = self.name_entry.get()
+    phone = self.phone_entry.get()
+    # حفظ مباشر بدون تحقق
+```
+
+3️⃣ تنظيم الكود:
+```python
+# ✅ جيد - كود منظم
+class CustomersPage:
+    def __init__(self, parent, db_manager, config):
+        self.parent = parent
+        self.db_manager = db_manager
+        self.config = config
+        self.build_ui()
+    
+    def build_ui(self):
+        """بناء الواجهة"""
+        self.create_header()
+        self.create_toolbar()
+        self.create_content_area()
+    
+    def create_header(self):
+        """إنشاء الرأسية"""
+        # ...
+    
+    def create_toolbar(self):
+        """إنشاء شريط الأدوات"""
+        # ...
+
+# ❌ سيئ - كل شيء في دالة واحدة
+class CustomersPage:
+    def __init__(self, parent, db_manager, config):
+        # 500 سطر من الكود هنا!
+```
+
+4️⃣ استخدام الثوابت:
+```python
+# ✅ جيد - ثوابت واضحة
+class Colors:
+    PRIMARY = "#3498db"
+    SUCCESS = "#27ae60"
+    DANGER = "#e74c3c"
+    WARNING = "#f39c12"
+
+class FontSizes:
+    SMALL = 10
+    NORMAL = 12
+    LARGE = 14
+    XLARGE = 18
+
+# استخدام
+btn = ctk.CTkButton(fg_color=Colors.SUCCESS, font=ctk.CTkFont(size=FontSizes.NORMAL))
+
+# ❌ سيئ - قيم مباشرة متكررة
+btn1 = ctk.CTkButton(fg_color="#27ae60")
+btn2 = ctk.CTkButton(fg_color="#27ae60")
+btn3 = ctk.CTkButton(fg_color="#27ae60")  # ماذا لو أردت تغيير اللون؟
+```
+
+5️⃣ التوثيق والتعليقات:
+```python
+# ✅ جيد - توثيق واضح
+def calculate_total_debt(self, customer_id):
+    """
+    حساب إجمالي ديون العميل
+    
+    Args:
+        customer_id (int): رقم معرف العميل
+    
+    Returns:
+        float: إجمالي المبلغ المستحق
+    """
+    query = "SELECT SUM(amount) FROM debts WHERE customer_id = ? AND status = 'unpaid'"
+    result = self.db_manager.execute_query(query, (customer_id,))
+    return result[0][0] if result and result[0][0] else 0.0
+
+# ❌ سيئ - بدون توثيق
+def calc_debt(self, c_id):
+    q = "SELECT SUM(amount) FROM debts WHERE customer_id = ? AND status = 'unpaid'"
+    r = self.db_manager.execute_query(q, (c_id,))
+    return r[0][0] if r and r[0][0] else 0.0
+```
+
+⚠️ أخطاء شائعة يجب تجنبها:
+─────────────────────────────────────────────────────────────────────────────
+
+1. نسيان encode/decode عند التعامل مع النصوص العربية
+2. عدم استخدام try-except عند التعامل مع قاعدة البيانات
+3. نسيان إعادة تحميل البيانات بعد الإضافة/التعديل/الحذف
+4. استخدام pack و grid معاً في نفس الحاوية (خطأ)
+5. عدم تحديد encoding='utf-8' عند فتح الملفات
+
+🚀 نصائح للأداء:
+─────────────────────────────────────────────────────────────────────────────
+
+1. استخدم CTkScrollableFrame للقوائم الطويلة
+2. استخدم after() بدلاً من sleep() في الواجهات
+3. قم بتحميل البيانات في threads منفصلة للعمليات الطويلة
+4. استخدم قاعدة بيانات مفهرسة (indexes) للاستعلامات السريعة
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                      10. استكشاف الأخطاء وحلها
+═══════════════════════════════════════════════════════════════════════════════
+
+🔧 المشاكل الشائعة والحلول:
+─────────────────────────────────────────────────────────────────────────────
+
+❌ مشكلة: النص العربي يظهر بشكل مقطّع أو رموز غريبة
+✅ الحل:
+```python
+# تأكد من:
+1. استخدام encoding='utf-8' في جميع الملفات
+2. إضافة هذا في بداية الملف:
+# -*- coding: utf-8 -*-
+
+3. عند فتح الملفات:
+with open('file.txt', 'r', encoding='utf-8') as f:
+    content = f.read()
+```
+
+❌ مشكلة: خطأ "module not found" عند تشغيل التطبيق
+✅ الحل:
+```bash
+# تثبيت المكتبات المطلوبة
+pip install customtkinter
+pip install pillow
+pip install matplotlib
+pip install pandas openpyxl  # إذا كنت تستخدم Excel
+```
+
+❌ مشكلة: النافذة لا تظهر أو تظهر فارغة
+✅ الحل:
+```python
+# تأكد من استدعاء mainloop()
+if __name__ == "__main__":
+    app = DebtManagerApp()
+    app.mainloop()  # ضروري!
+
+# أو تحقق من show() و hide()
+def show(self):
+    self.frame.grid(row=0, column=0, sticky="nsew")  # تأكد من استخدام grid صحيح
+```
+
+❌ مشكلة: قاعدة البيانات مقفلة (database locked)
+✅ الحل:
+```python
+# أغلق الاتصالات بشكل صحيح
+def __del__(self):
+    if hasattr(self, 'conn'):
+        self.conn.close()
+
+# أو استخدم context manager
+with sqlite3.connect('database.db') as conn:
+    cursor = conn.cursor()
+    # ... عملياتك
+```
+
+❌ مشكلة: الأزرار لا تستجيب
+✅ الحل:
+```python
+# تحقق من:
+1. الدالة المرتبطة command=self.function_name (بدون أقواس!)
+2. وجود الدالة فعلاً
+3. عدم وجود أخطاء في الدالة
+
+# ✅ صحيح
+button = ctk.CTkButton(command=self.save_data)
+
+# ❌ خطأ
+button = ctk.CTkButton(command=self.save_data())  # لا تضع ()
+```
+
+❌ مشكلة: التطبيق يتجمد عند عمليات طويلة
+✅ الحل:
+```python
+import threading
+
+def long_operation(self):
+    """عملية طويلة في thread منفصل"""
+    def task():
+        # العملية الطويلة هنا
+        result = self.process_large_data()
+        
+        # تحديث الواجهة في main thread
+        self.after(0, lambda: self.update_ui(result))
+    
+    thread = threading.Thread(target=task)
+    thread.daemon = True
+    thread.start()
+```
+
+📊 تتبع الأخطاء (Debugging):
+─────────────────────────────────────────────────────────────────────────────
+
+```python
+# إضافة logging للتتبع
+import logging
+
+logging.basicConfig(
+    filename='app.log',
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+# في الكود
+logging.info("تم تشغيل التطبيق")
+logging.error(f"حدث خطأ: {str(e)}")
+logging.debug(f"قيمة المتغير: {variable}")
+```
+
+📞 الحصول على المساعدة:
+─────────────────────────────────────────────────────────────────────────────
+
+1. راجع هذا الدليل أولاً
+2. اقرأ رسالة الخطأ بعناية (Error Traceback)
+3. ابحث عن الخطأ في Google
+4. تحقق من توثيق المكتبات:
+   - CustomTkinter: https://github.com/TomSchimansky/CustomTkinter
+   - Tkinter: https://docs.python.org/3/library/tkinter.html
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                                   الخاتمة
+═══════════════════════════════════════════════════════════════════════════════
+
+🎓 ملخص ما تعلمته:
+─────────────────────────────────────────────────────────────────────────────
+
+✅ فهم هيكل المشروع والملفات
+✅ إضافة أزرار جديدة وتخصيص الواجهات
+✅ إنشاء صفحات/واجهات جديدة كاملة
+✅ التعامل مع نظام الترخيص (تفعيل/تعطيل)
+✅ إيقاف نظام الترخيص بالكامل
+✅ العمل مع قاعدة البيانات SQLite
+✅ دعم اللغة العربية وRTL
+✅ أمثلة عملية شاملة
+✅ أفضل الممارسات البرمجية
+✅ حل المشاكل الشائعة
+
+🚀 الخطوات التالية:
+─────────────────────────────────────────────────────────────────────────────
+
+1. جرب التعديلات البسيطة أولاً
+2. ابدأ بإضافة زر جديد أو تعديل واجهة موجودة
+3. انتقل إلى إنشاء صفحة جديدة
+4. طور ميزات إضافية حسب احتياجاتك
+
+💡 تذكر:
+─────────────────────────────────────────────────────────────────────────────
+
+• احتفظ بنسخة احتياطية قبل أي تعديل كبير
+• اختبر التعديلات قبل استخدامها في الإنتاج
+• اقرأ رسائل الأخطاء بعناية
+• لا تتردد في تجربة أشياء جديدة!
+
+═══════════════════════════════════════════════════════════════════════════════
+                     © 2025 نظام إدارة الديون - دليل المطور
+                            جميع الحقوق محفوظة
+═══════════════════════════════════════════════════════════════════════════════
+
+📝 ملاحظات إضافية:
+─────────────────────────────────────────────────────────────────────────────
+
+هذا الدليل يغطي الجوانب الأساسية والمتقدمة لتطوير نظام إدارة الديون.
+للحصول على تحديثات أو استفسارات إضافية، يمكنك:
+
+1. مراجعة الكود المصدري في المشروع
+2. قراءة التعليقات داخل الملفات
+3. تجربة الأمثلة المرفقة
+4. استخدام أدوات البحث والمجتمعات البرمجية
+
+نتمنى لك تطويراً سعيداً وناجحاً! 🎉
